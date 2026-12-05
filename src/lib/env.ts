@@ -134,14 +134,14 @@ export type Env = z.infer<typeof schema>;
  * as "not set" so optional keys fall back to their defaults instead of failing
  * `.url()` / `.min()` checks. Required keys left blank still fail, by name.
  */
-export function withoutBlankValues(src: NodeJS.ProcessEnv): Record<string, string> {
+export function withoutBlankValues(src: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(src)) if (v !== undefined && v.trim() !== "") out[k] = v;
   return out;
 }
 
 /** Validate a raw environment (blank values treated as unset). Used by getEnv and tests. */
-export function parseEnv(raw: NodeJS.ProcessEnv) {
+export function parseEnv(raw: Record<string, string | undefined>) {
   return schema.safeParse(withoutBlankValues(raw));
 }
 

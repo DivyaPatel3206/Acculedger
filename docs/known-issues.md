@@ -16,7 +16,7 @@
 ## Blockers before production
 
 5. ~~**Rate limiting is per instance.**~~ Fixed (Dec 2026, migration `0018_shared_rate_limits`): Better Auth's limits
-   and the GSTIN-lookup and buyer-answer limits are counted in Postgres through `customStorage` and `rate_limit_hit`.
+   and the GSTIN-lookup and buyer-answer limits are counted in Postgres through `customStorage.consume` (0019) and `rate_limit_hit`.
    Still to check on a live deployment: that the sixth wrong password in a minute is refused (docs/free-hosting.md).
 6. **OCR runs inside the request (partly fixed).** Bills uploaded in the app are now read on the person's device and
    sent with their text; the server reads only what the device could not, limited by `OCR_SERVER_MODE`

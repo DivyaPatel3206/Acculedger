@@ -49,7 +49,7 @@ export async function checkGstinIn(ctx: TenantContext, actor: Actor | typeof SYS
   }).then(async (r) => {
     if (!("pending" in r)) return r;
     // 3. Provider call outside the transaction (timeouts must not hold locks).
-    let res, err: string | null = null;
+    let res: Awaited<ReturnType<GstinProvider["verify"]>> | undefined, err: string | null = null;
     try { res = await provider!.verify(r.normalized); } catch (e) { err = e instanceof GstinProviderError ? e.code : "ERROR"; }
     return withTenant(ctx, async (tx) => {
       const status = res?.status ?? "ERROR";

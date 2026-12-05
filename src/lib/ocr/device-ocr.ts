@@ -84,10 +84,11 @@ async function imageToCanvas(file: Blob): Promise<HTMLCanvasElement> {
 async function readPdf(file: File, getWorker: () => Promise<TWorker>, onProgress?: (p: ReadProgress) => void): Promise<DevicePage[] | null> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = `${ASSETS}/pdf.worker.min.mjs`;
-  const doc = await pdfjs.getDocument({
+  const task = pdfjs.getDocument({
     ...({ isEvalSupported: false } as object),
     data: new Uint8Array(await file.arrayBuffer()), enableXfa: false, disableFontFace: true, stopAtErrors: true, verbosity: 0,
-  }).promise;
+  });
+  const doc = await task.promise;
   try {
     // Too many pages, or a password: let the server give its usual message.
     if (doc.numPages > DEVICE_MAX_PAGES) return null;
@@ -113,6 +114,6 @@ async function readPdf(file: File, getWorker: () => Promise<TWorker>, onProgress
     onProgress?.({ step: "reading", page: doc.numPages, pages: doc.numPages, fraction: 1 });
     return out;
   } finally {
-    void doc.destroy();
+    void task.destroy(); // frees the document and its worker resources
   }
 }

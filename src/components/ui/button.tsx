@@ -35,4 +35,4 @@ export function Button({ className, variant, size, block, asChild, ...props }: B
   const Comp = asChild ? Slot : "button";
   return <Comp className={cn(variants({ variant, size, block }), className)} {...props} />;
 }
-export const buttonClass = (o: VariantProps<typeof variants> & { className?: string } = {}) => cn(variants(o), o.className);
+export const buttonClass = ({ className, ...o }: VariantProps<typeof variants> & { className?: string } = {}) => cn(variants(o), className);

@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { Client } from "pg";
 import "dotenv/config";
-import { parseHsnCsv, parseHsnSheets } from "../src/server/hsn/csv";
+import { parseHsnCsv, parseHsnSheets, type ParseResult } from "../src/server/hsn/csv";
 import { readXlsx } from "../src/lib/xlsx-lite";
 
 const args = process.argv.slice(2);
@@ -22,8 +22,9 @@ async function main() {
   if (!file || !source || !version) throw new Error("--file, --source and --version are required");
   const bytes = readFileSync(file), sha = createHash("sha256").update(bytes).digest("hex");
   // Day 9: the official .xlsx is read directly; CSV still works.
-  const parsed = /\.xlsx$/i.test(file) ? parseHsnSheets(readXlsx(bytes)) : parseHsnCsv(bytes.toString("utf8"));
-  if ("sheets" in parsed) console.log(`sheets read: ${parsed.sheets.map((s) => `${s.name} (${s.rows})`).join(", ")}`);
+  const sheets = /\.xlsx$/i.test(file) ? parseHsnSheets(readXlsx(bytes)) : null;
+  const parsed: ParseResult = sheets ?? parseHsnCsv(bytes.toString("utf8"));
+  if (sheets) console.log(`sheets read: ${sheets.sheets.map((s: { name: string; rows: number }) => `${s.name} (${s.rows})`).join(", ")}`);
   const { rows, errors } = parsed;
   for (const e of errors.slice(0, 50)) console.error(`line ${e.line}: ${e.message}`);
   if (errors.length && !flag("allow-errors")) throw new Error(`${errors.length} invalid rows; fix the file or pass --allow-errors to skip them`);

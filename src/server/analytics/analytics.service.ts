@@ -82,7 +82,7 @@ export const DEFINITIONS = {
 };
 
 async function latestForecasts(tx: Tx, orgId: string, metrics: ForecastMetric[]) {
-  const out: NonNullable<Awaited<ReturnType<typeof tx.forecast.findFirst>>>[] = [];
+  const out: Prisma.ForecastGetPayload<{ include: { evaluations: true } }>[] = [];
   for (const m of metrics) {
     const f = await tx.forecast.findFirst({ where: { orgId, metric: m }, orderBy: { createdAt: "desc" }, include: { evaluations: true } });
     if (f) out.push(f);

@@ -22,15 +22,18 @@ export async function allowRequest(scope: string, who: string, max: number, wind
   }
 }
 
-/** Better Auth rateLimit.customStorage: its counters for sign-in, sign-up, codes and password resets. */
+/**
+ * Better Auth rateLimit.customStorage (1.7+): one atomic call that counts the request and answers whether it is
+ * allowed (migration 0019). `retryAfter` is in seconds, null when allowed. Errors propagate: Better Auth then fails
+ * the request rather than letting it through uncounted.
+ */
 export const authRateStorage = {
-  async get(key: string): Promise<{ key: string; count: number; lastRequest: number } | undefined> {
-    const rows = await db.$queryRaw<{ count: number; lastRequest: bigint }[]>`SELECT * FROM auth_rate_get(${authKey(key)})`;
+  async consume(key: string, rule: { window: number; max: number }): Promise<{ allowed: boolean; retryAfter: number | null }> {
+    const windowS = Math.min(86_400, Math.max(1, Math.ceil(rule.window)));
+    const max = Math.min(100_000, Math.max(1, Math.floor(rule.max)));
+    const rows = await db.$queryRaw<{ allowed: boolean; retryAfter: number | null }[]>`SELECT * FROM auth_rate_consume(${authKey(key)}, ${max}::int, ${windowS}::int)`;
     const r = rows[0];
-    return r ? { key, count: Number(r.count), lastRequest: Number(r.lastRequest) } : undefined;
-  },
-  async set(key: string, value: { count: number; lastRequest: number }): Promise<void> {
-    await db.$executeRaw`SELECT auth_rate_set(${authKey(key)}, ${Math.max(0, Math.trunc(value.count))}::int, ${Math.max(0, Math.trunc(value.lastRequest))}::bigint)`;
+    return { allowed: r?.allowed === true, retryAfter: r?.allowed ? null : Number(r?.retryAfter ?? windowS) };
   },
 };
 

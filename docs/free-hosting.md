@@ -98,7 +98,7 @@ the moment Razorpay's webhook arrives; this job only catches the occasional miss
 Nothing to set up beyond the migration. Sign-in, sign-up, one-time codes and password resets (Better Auth), GSTIN
 look-ups before a business exists, and buyer answers on bill links are all counted in the `rate_limits` table, so they
 hold whichever copy of the app answers. Keys are SHA-256 hashes: the table never holds an IP address or a user id. The
-app's database role cannot read the table; it can only call four functions. The daily job clears old counters.
+app's database role cannot read the table; it can only call the counting functions. The daily job clears old counters.
 
 If the database cannot be reached, the GSTIN look-up and buyer-answer limits refuse the request (the person sees
 "not checked" or "try later"), which is always safe.
@@ -107,6 +107,6 @@ If the database cannot be reached, the GSTIN look-up and buyer-answer limits ref
 
 - The on-device reader was not run in a real browser in this build environment (the packages could not be installed
   here). Try one photo and one PDF after deploying.
-- Better Auth's `customStorage` was wired from its documented interface; sign in five times with a wrong password to
+- Better Auth's `customStorage.consume` (1.7+) was wired from its documented interface; sign in five times with a wrong password to
   confirm the sixth try is refused.
 - cron-job.org and QStash were not called from here.

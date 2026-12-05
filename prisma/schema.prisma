@@ -1942,7 +1942,7 @@ model ComplianceDeadline {
 }
 
 /// Shared rate-limit counters (0018). The app role cannot read or write this table; it only calls rate_limit_hit,
-/// auth_rate_get, auth_rate_set and rate_limits_sweep. Keys are SHA-256 hashes, never raw IPs or ids.
+/// auth_rate_consume (0019) and rate_limits_sweep. Keys are SHA-256 hashes, never raw IPs or ids.
 model RateLimit {
   key         String   @id
   count       Int
