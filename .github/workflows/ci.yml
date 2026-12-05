@@ -1,0 +1,72 @@
+# AccuLedger CI. No secrets or provider credentials are used: every provider runs in mock/test mode.
+# Required status check for the protected main branch: "ci / checks".
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: acculedger_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # Throwaway CI-only values. Never production credentials.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/acculedger_test
+      TEST_APP_DATABASE_URL: postgresql://acculedger_app:ci_app_password@localhost:5432/acculedger_test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/acculedger_test
+      APP_DATABASE_URL: postgresql://acculedger_app:ci_app_password@localhost:5432/acculedger_test
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-1234
+      BETTER_AUTH_URL: http://localhost:3000
+      FIELD_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+      PAYMENT_PROVIDER: mock
+      RAG_PROVIDER: none
+      FEATURE_FUNDING_ENABLED: "false"
+      FEATURE_INVESTMENT_ENABLED: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Guard — no committed env files or provider keys
+        run: |
+          ! git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'
+          ! git grep -nE 'rzp_live_[A-Za-z0-9]{6,}|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC )?PRIVATE KEY' -- ':!*.md'
+      - run: pnpm exec prisma validate
+      - run: pnpm exec prisma generate
+      - run: pnpm lint
+      - run: pnpm lint:tokens
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - name: Runtime DB role for integration tests (NOBYPASSRLS, LOGIN only in CI)
+        run: psql "$TEST_DATABASE_URL" -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='acculedger_app') THEN CREATE ROLE acculedger_app LOGIN NOBYPASSRLS PASSWORD 'ci_app_password'; END IF; END \$\$;"
+      - name: SQL suites (non-superuser owner and superuser owner)
+        run: |
+          psql "$TEST_DATABASE_URL" -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='acculedger_owner') THEN CREATE ROLE acculedger_owner NOLOGIN; END IF; END \$\$; GRANT acculedger_owner TO postgres;"
+          TEST_OWNER_ROLE=acculedger_owner pnpm test:sql | tee sql-owner.log
+          pnpm test:sql | tee sql-superuser.log
+          ! grep -E 'FAIL|ERROR' sql-owner.log sql-superuser.log
+      - name: Unit + integration tests (vitest; integration suites run because TEST_DATABASE_URL is set)
+        run: pnpm test
+      - run: pnpm build
+      - name: Extraction regression (synthetic GST invoices with OCR noise; floor measured Day 9)
+        run: pnpm eval:extraction --synthetic 60 --noise 0.25 --min-f1 0.93
+      - name: Playwright smoke
+        run: pnpm exec playwright install --with-deps chromium && pnpm test:e2e

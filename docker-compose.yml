@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16 # PostgreSQL 16 + pgvector (Day 6)
+    container_name: acculedger-postgres
+    environment:
+      POSTGRES_USER: acculedger
+      POSTGRES_PASSWORD: acculedger
+      POSTGRES_DB: acculedger
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U acculedger"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  pgdata:

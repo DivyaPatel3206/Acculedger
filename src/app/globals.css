@@ -1,0 +1,328 @@
+@import "tailwindcss";
+
+/*
+ * AccuLedger design tokens: Swiss editorial × golden ratio (Dec 2026, docs/ui-theme.md).
+ * Light "newsprint" is the default; dark is built from the same palette. The choice (system / light / dark) is made in
+ * the account menu and applied before paint (html[data-theme], SHELL_HEAD_SCRIPT in src/components/theme.ts).
+ * Every colour goes through these tokens; contrast is measured (WCAG AA) and the two chart colours pass the dataviz
+ * validator (lightness band, chroma floor, colour-blind separation) in both themes.
+ * Legacy names (--card, --accent, --warn-ink…) stay as aliases so every page keeps working.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f6f3ec; /* newsprint */
+  --surface-0: #fbfaf6; /* sheets, inputs, tables */
+  --surface-1: #efebe1; /* quiet panels, table head, hover */
+  --surface-1b: #e6e0d3; /* pressed / selected */
+  --line: #d5cfc2; /* hairline */
+  --line-strong: #b9b1a1;
+  --ink: #141413;
+  --ink-2: #3d3b36;
+  --muted: #665f55;
+  --brand: #123d3a; /* deep teal: brand and primary actions */
+  --brand-hover: #0b2a28;
+  --on-brand: #f6f3ec;
+  --brand-soft: #e2e9e4;
+  --deep: #123d3a; /* identity: logo tile, intro, theme colour */
+  --on-deep: #f6f3ec;
+  --on-danger: #ffffff;
+  --scrim: rgba(20, 20, 19, 0.45);
+  --ok: #1e6b3c; --ok-bg: #e6efe6; --ok-line: #b5cfb9;
+  --warn: #7a5400; --warn-bg: #fbf0be; --warn-line: #e6d27a; /* upcoming: muted yellow */
+  --highlight: #f7e379; --on-highlight: #141413; /* editorial highlight, used sparingly */
+  --danger: #b8292f; --danger-bg: #f8e5e3; --danger-line: #e5b3b0; /* editorial crimson: overdue, errors */
+  --shadow-float: 0 1px 0 rgba(20, 20, 19, 0.06), 0 12px 28px rgba(20, 20, 19, 0.08);
+  --chart-1: #00826f; --chart-2: #b5651b; --chart-axis: #665f55; --chart-grid: #e6e0d3; --chart-base: #b9b1a1; --chart-dot: #fbfaf6;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121413; --surface-0: #1a1d1b; --surface-1: #222624; --surface-1b: #2a2f2c;
+  --line: #2e3431; --line-strong: #434a46;
+  --ink: #f2eee4; --ink-2: #d3cdbf; --muted: #a39c8e;
+  --brand: #8ccfc2; --brand-hover: #b3e2d8; --on-brand: #0e1312; --brand-soft: #183330;
+  --deep: #123d3a; --on-deep: #f6f3ec;
+  --ok: #86cf9c; --ok-bg: #142a1c; --ok-line: #2c5a3a;
+  --warn: #f2d96a; --warn-bg: #2b2614; --warn-line: #5c5022;
+  --highlight: #5c5022; --on-highlight: #f2eee4;
+  --on-danger: #0e1312; --danger: #ef7a7e; --danger-bg: #2e1718; --danger-line: #6b2a2c;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 1px 0 rgba(0, 0, 0, 0.5);
+  --chart-1: #2e9e8f; --chart-2: #c97a2e; --chart-axis: #a39c8e; --chart-grid: #2a2f2c; --chart-base: #434a46; --chart-dot: #1a1d1b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121413; --surface-0: #1a1d1b; --surface-1: #222624; --surface-1b: #2a2f2c;
+    --line: #2e3431; --line-strong: #434a46;
+    --ink: #f2eee4; --ink-2: #d3cdbf; --muted: #a39c8e;
+    --brand: #8ccfc2; --brand-hover: #b3e2d8; --on-brand: #0e1312; --brand-soft: #183330;
+    --deep: #123d3a; --on-deep: #f6f3ec;
+    --ok: #86cf9c; --ok-bg: #142a1c; --ok-line: #2c5a3a;
+    --warn: #f2d96a; --warn-bg: #2b2614; --warn-line: #5c5022;
+    --highlight: #5c5022; --on-highlight: #f2eee4;
+    --on-danger: #0e1312; --danger: #ef7a7e; --danger-bg: #2e1718; --danger-line: #6b2a2c;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --shadow-float: 0 1px 0 rgba(0, 0, 0, 0.5);
+    --chart-1: #2e9e8f; --chart-2: #c97a2e; --chart-axis: #a39c8e; --chart-grid: #2a2f2c; --chart-base: #434a46; --chart-dot: #1a1d1b;
+  }
+}
+/* Legacy aliases used across existing pages. */
+:root {
+  --card: var(--surface-0);
+  --surface: var(--surface-1);
+  --surface-2: var(--surface-1b);
+  --accent: var(--brand);
+  --accent-strong: var(--brand-hover);
+  --accent-ink: var(--on-brand);
+  --accent-soft: var(--brand-soft);
+  --ok-ink: var(--ok);
+  --warn-ink: var(--warn);
+  --danger-ink: var(--danger);
+}
+
+@theme inline {
+  /* Swiss editorial type (all free, self-hosted by next/font): Inter Tight for the interface, Newsreader for a few
+     editorial headlines, IBM Plex Mono for figures and references, Inter for small metadata. */
+  --font-sans: var(--font-ui), var(--font-deva), var(--font-guj), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-serif: var(--font-editorial), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-figures), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-meta: var(--font-inter), var(--font-deva), var(--font-guj), ui-sans-serif, system-ui, sans-serif;
+  /* Golden-ratio type scale, rounded for screens: display 42, headline 26, section 16, body 16, meta 12, micro 9.
+     The older names stay (h1/h2/body/small/caption) so existing pages keep their hierarchy. */
+  --text-display: 2.625rem; --text-display--line-height: 2.875rem;
+  --text-headline: 1.625rem; --text-headline--line-height: 2rem;
+  --text-h1: 1.625rem; --text-h1--line-height: 2rem;
+  --text-h2: 1rem; --text-h2--line-height: 1.5rem;
+  --text-body: 1rem; --text-body--line-height: 1.5rem;
+  --text-small: 0.8125rem; --text-small--line-height: 1.125rem;
+  --text-caption: 0.75rem; --text-caption--line-height: 1rem;
+  --text-micro: 0.5625rem; --text-micro--line-height: 0.75rem;
+  /* Golden spacing on a 4 px base: 4 · 8 · 13 · 21 · 34 · 55 (p-gr-3, gap-gr-4, mt-gr-5 …). */
+  --spacing-gr-1: 4px; --spacing-gr-2: 8px; --spacing-gr-3: 13px; --spacing-gr-4: 21px; --spacing-gr-5: 34px; --spacing-gr-6: 55px;
+  /* Sharp corners everywhere (Swiss): every rounded-* utility resolves to 0. Only rounded-full (dots) stays round. */
+  --radius-xs: 0px; --radius-sm: 0px; --radius-md: 0px; --radius-lg: 0px; --radius-xl: 0px; --radius-2xl: 0px; --radius-3xl: 0px; --radius-4xl: 0px;
+}
+
+html {
+  background: var(--bg);
+}
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.4375rem;
+  font-variant-numeric: tabular-nums; /* every number lines up in columns */
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  a {
+    text-underline-offset: 3px;
+  }
+  a.underline,
+  a:where(.underline) {
+    color: var(--brand);
+    text-decoration-color: color-mix(in srgb, var(--brand) 40%, transparent);
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 22%, transparent);
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select,
+  textarea {
+    background-color: var(--surface-0);
+    color: var(--ink);
+    border-color: var(--line-strong);
+    border-radius: 0;
+    min-height: 2.5rem;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: var(--surface-1);
+    color: var(--ink);
+    padding: 0.35rem 0.75rem;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--brand);
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+  table th {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  details > summary {
+    color: var(--ink-2);
+  }
+  code {
+    color: var(--ink-2);
+  }
+  hr {
+    border-color: var(--line);
+  }
+}
+
+@layer components {
+  /* Flat card on the page. (The old glowing hero card is retired; the name stays for existing markup.) */
+  .panel,
+  .glow-card {
+    border: 1px solid var(--line);
+    background: var(--surface-0);
+    border-radius: 0;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 0;
+    font-family: var(--font-meta);
+    border: 1px solid var(--line-strong);
+    background: var(--surface-0);
+    padding: 0.1rem 0.55rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    color: var(--ink-2);
+  }
+  .float {
+    box-shadow: var(--shadow-float);
+  }
+}
+
+* {
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Motion: short and meaningful (spec: motion only explains what happened). */
+@keyframes al-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes al-fade { from { opacity: 0; } to { opacity: 1; } }
+.al-enter { animation: al-fade 150ms ease-out both; }
+.al-rise { animation: al-rise 200ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .glow-card,
+  .panel {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}
+
+/* ───────────── Opening intro (src/components/intro-splash.tsx) ───────────── */
+#al-intro {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  background: #01373c; /* the video's own background, so its edges never show */
+  transition: opacity 450ms ease;
+}
+html:not([data-intro="play"]) #al-intro { display: none; }
+html.al-intro-lock { overflow: hidden; }
+#al-intro video { width: 100%; height: 100%; object-fit: contain; }
+#al-intro[data-state="out"] { opacity: 0; pointer-events: none; }
+#al-intro .al-intro-fallback {
+  position: absolute; display: none; flex-direction: column; align-items: center; gap: 14px; color: #fff;
+}
+#al-intro[data-state="fallback"] video { visibility: hidden; }
+#al-intro[data-state="fallback"] .al-intro-fallback { display: flex; }
+#al-intro .al-intro-word { font-size: 28px; font-weight: 600; letter-spacing: 0.06em; }
+#al-intro .al-intro-tag { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
+#al-intro-skip {
+  position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 14px; cursor: pointer;
+}
+#al-intro-skip:hover { background: rgba(255, 255, 255, 0.16); }
+#al-intro-skip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Reduced motion: the still logo (data-state="fallback", set by the run script) instead of the animation. */
+html[data-intro-still] #al-intro video { visibility: hidden; }
+
+/* ───────────── App shell (src/components/app-shell.tsx) ───────────── */
+:root { --sidebar-w: 248px; }
+html[data-sidebar="collapsed"] { --sidebar-w: 72px !important; }
+/* The drag handle on the menu's right edge: a hairline that thickens on hover, focus and while dragging. */
+.al-rail-handle::after { content: ""; position: absolute; inset-block: 0; left: 50%; width: 1px; background: transparent; transition: background-color 120ms, width 120ms; }
+.al-rail-handle:hover::after, .al-rail-handle:focus-visible::after, html.al-resizing .al-rail-handle::after { width: 3px; margin-left: -1px; background: var(--brand); }
+html.al-resizing, html.al-resizing * { cursor: col-resize !important; user-select: none !important; }
+html[data-sidebar="collapsed"] .al-sidebar .al-side-label { display: none; }
+html[data-sidebar="collapsed"] .al-sidebar .al-side-icon { display: grid; }
+html[data-sidebar="collapsed"] .al-sidebar nav a { justify-content: center; padding-left: 0; padding-right: 0; }
+
+/* Hindi and Gujarati (Phase 3): a little more line height for scripts with marks above and below the line. */
+:root[lang="hi"] body, :root[lang="gu"] body { line-height: 1.6; }
+
+/* Month all clear (design spec motion table): the tick draws itself once, 400 ms. */
+.al-tick { stroke-dasharray: 26; stroke-dashoffset: 0; animation: al-draw 400ms cubic-bezier(0.2, 0, 0, 1) 150ms both; }
+@keyframes al-draw { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .al-tick { animation: none; } }
+
+/* ───────────── Swiss editorial × golden ratio (docs/ui-theme.md) ─────────────
+ * The ratio governs composition, not colour. 61.8 / 38.2 for a main canvas and its context column; equal halves
+ * where side-by-side comparison matters more (reconciliation); 23.6 / 47.2 / 29.2 for the assistant. Every split
+ * collapses to one column below 1024 px, main canvas first. */
+.gr-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 21px; align-items: start; }
+.gr-even { display: grid; grid-template-columns: minmax(0, 1fr); gap: 21px; align-items: start; }
+.gr-trio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 21px; align-items: start; }
+@media (min-width: 1024px) {
+  .gr-split { grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); gap: 34px; }
+  .gr-split[data-flip] { grid-template-columns: minmax(0, 38.2fr) minmax(0, 61.8fr); }
+  .gr-trio { grid-template-columns: minmax(0, 61.8fr) minmax(0, 38.2fr); gap: 34px; }
+  .gr-trio > :first-child { grid-column: 1 / -1; }
+}
+/* Equal halves only where both sides fit their tables; on narrower screens the two sides stack, bank first. */
+@media (min-width: 1536px) {
+  .gr-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px; }
+}
+@media (min-width: 1280px) {
+  .gr-trio { grid-template-columns: minmax(0, 23.6fr) minmax(0, 47.2fr) minmax(0, 29.2fr); }
+  .gr-trio > :first-child { grid-column: auto; }
+}
+/* Context column: a thin rule on its left, like an editorial margin. */
+@media (min-width: 1024px) {
+  .gr-margin { border-left: 1px solid var(--line); padding-left: 21px; }
+}
+
+/* Editorial type roles */
+.kicker {
+  font-family: var(--font-meta); font-size: 0.6875rem; line-height: 1rem; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+.micro { font-family: var(--font-meta); font-size: 0.5625rem; line-height: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.editorial { font-family: var(--font-serif); font-weight: 500; letter-spacing: -0.012em; font-optical-sizing: auto; }
+.figure { font-family: var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: -0.02em; }
+.ref { font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0; }
+.meta { font-family: var(--font-meta); }
+/* The heavy rule that opens a section (Swiss grid): 2 px ink over a hairline grid. */
+.rule { border-top: 2px solid var(--ink); padding-top: 13px; }
+.rule-thin { border-top: 1px solid var(--line); padding-top: 13px; }
+/* Restrained highlighter for one phrase or one figure. */
+.hl { background: linear-gradient(transparent 58%, var(--highlight) 58%); color: inherit; }
+:root[data-theme="dark"] .hl { background: linear-gradient(transparent 58%, var(--warn-line) 58%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hl { background: linear-gradient(transparent 58%, var(--warn-line) 58%); } }
+
+/* Headings and tables in the editorial voice */
+h1, h2, h3 { letter-spacing: -0.011em; }
+table { font-variant-numeric: tabular-nums; }
+table thead th { font-family: var(--font-meta); font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
+td.num, th.num, .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* The golden-ratio signature (components/golden-spiral.tsx): drawn once on the sign-in page, loading and empty states. */
+.al-spiral path { stroke-dasharray: 1600; stroke-dashoffset: 0; animation: al-spiral 1.6s cubic-bezier(0.2, 0, 0, 1) both; }
+@keyframes al-spiral { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .al-spiral path { animation: none; } }

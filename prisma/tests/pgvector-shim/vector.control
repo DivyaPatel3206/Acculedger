@@ -1,0 +1,5 @@
+# TEST-ONLY SHIM. NOT pgvector. Lets the SQL test suite run where pgvector cannot be installed.
+comment = 'TEST-ONLY shim of the pgvector "vector" type (cosine distance only, no indexes). Never use in production.'
+default_version = '0.0.0'
+relocatable = true
+trusted = true

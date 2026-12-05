@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm exec prisma generate && pnpm build",
+  "regions": ["sin1"],
+  "crons": [
+    { "path": "/api/jobs/payments", "schedule": "15 1 * * *" },
+    { "path": "/api/jobs/reminders", "schedule": "30 3 * * *" },
+    { "path": "/api/jobs/daily", "schedule": "0 2 * * *" }
+  ]
+}

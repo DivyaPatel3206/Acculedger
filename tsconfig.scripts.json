@@ -1,0 +1,11 @@
+{
+  // Used only by CLI scripts that import server code (tsx --tsconfig tsconfig.scripts.json …).
+  // "server-only" throws outside Next's server runtime; scripts are server-side by definition, so it maps to an empty module.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "server-only": ["./src/lib/empty.ts"]
+    }
+  }
+}
